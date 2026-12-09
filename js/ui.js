@@ -28,7 +28,8 @@
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
     wave: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>',
     list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    fwd: '<path d="M9.5 5l7 7-7 7"/>'
   };
   V.icon = (n, s = 18, sw = 1.6) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 
@@ -236,7 +237,7 @@
   };
   V.suggest = (list, i, o = {}) => {
     const g = list[i % list.length], n = list.length;
-    const nav = n > 1 ? `<div class="sugnav"><span class="meta">${(i % n) + 1} of ${n}</span>${V.btn('', { icon: 'back', xs: true, act: 'sug', arg: '-1', aria: 'Previous suggestion' })}${V.btn('', { icon: 'arrow', xs: true, act: 'sug', arg: '1', aria: 'Next suggestion' })}</div>` : '';
+    const nav = n > 1 ? `<div class="sugnav"><span class="meta">${(i % n) + 1} of ${n}</span>${V.btn('', { icon: 'back', xs: true, act: 'sug', arg: '-1', aria: 'Previous suggestion' })}${V.btn('', { icon: 'fwd', xs: true, act: 'sug', arg: '1', aria: 'Next suggestion' })}</div>` : '';
     return `<section class="panel sug${o.fill ? ' fill' : ''}">${V.ptitle('Suggested Agent Fix', { end: nav })}
       <div class="sugcard">${V.sugBody(g, o.anim)}</div>
       <div class="row" style="margin-top:12px">${V.btn(g.cta || 'Edit and Test', { pri: true, modal: 'addInstr' })}${V.btn('Dismiss', { act: n > 1 ? 'sugdismiss' : 'toast', arg: 'Suggestion dismissed' })}<span class="spacer"></span>${g.go ? V.btn('See the ' + g.of + ' Calls', { xs: true, go: g.go }) : ''}</div>

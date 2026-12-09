@@ -77,7 +77,8 @@
       P.zv += ((0 - P.z) * 520 - P.zv * 24) * dt; P.z += P.zv * dt;
       const done = Math.abs(P.at - P.a) < 0.01 && Math.abs(P.av) < 0.01 && Math.abs(P.z) < 0.05 && Math.abs(P.zv) < 0.05;
       if (done) { P.a = P.at; P.av = 0; P.z = 0; P.zv = 0; }
-      stage.style.transform = `translate3d(${(P.a * 3.6).toFixed(2)}px,0,${P.z.toFixed(2)}px) rotateY(${P.a.toFixed(3)}deg)`;
+      /* at rest the stage has no transform at all, so the browser repaints it sharp instead of reusing a scaled texture */
+      stage.style.transform = done && P.a === 0 ? '' : `translate3d(${(P.a * 3.6).toFixed(2)}px,0,${P.z.toFixed(2)}px) rotateY(${P.a.toFixed(3)}deg)`;
       root.style.setProperty('--tilt', (P.a / 20).toFixed(3));
       raf = done ? null : requestAnimationFrame(step);
     };
@@ -463,6 +464,28 @@
     if (ev.key === ' ' && S.route[0] === 'call' && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { ev.preventDefault(); A.play(); }
   });
 
+  /* the rail swings out when the cursor nears it, so its keys move under the pointer. Any press on the swung-out
+     rail (front key or side key) goes to the tab in that row, measured on the resting layout */
+  let bands = null;
+  const measureBands = () => {
+    const root = $('#root').getBoundingClientRect(), s = V.scale || 1;
+    bands = $$('.tab').map((t) => { const r = t.getBoundingClientRect(); return { go: t.dataset.go, a: (r.top - root.top) / s, b: (r.bottom - root.top) / s }; });
+  };
+  const railHit = (ev) => {
+    if (S.modal || S.pop) return null;
+    const root = $('#root').getBoundingClientRect(), s = V.scale || 1, x = (ev.clientX - root.left) / s, y = (ev.clientY - root.top) / s;
+    if (x > 60 + Math.max(0, P.a) * 3.6 || x < -40) return null;
+    if (!bands) measureBands();
+    return bands.find((b) => y >= b.a - 2 && y <= b.b + 2) || null;
+  };
+  document.addEventListener('click', (ev) => {
+    const b = railHit(ev); if (!b) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    S.pop = null; if (location.hash !== b.go) location.hash = b.go;
+    if (V.tabPressed) V.tabPressed();
+  }, true);
+  addEventListener('resize', () => (bands = null));
+
   /* key sounds and pressed state */
   document.addEventListener('pointerdown', (ev) => {
     const k = ev.target.closest('[data-key], .pill, .btn, .key, .opt, .ck, .sw, .tr, .tx');
@@ -503,11 +526,8 @@
   function setStill(on) { S.still = on; store.set('vox-still', on ? '1' : '0'); document.body.classList.toggle('still', on); if (on) { P.at = 0; loop(); } }
   if (store.get('vox-still') === '1') setStill(true);
   let asked = store.get('vox-asked2') === '1';
-  document.addEventListener('click', (ev) => {
-    if (asked || !ev.target.closest('[data-key="tab"],[data-tab],[data-side]')) return;
-    asked = true;
-    setTimeout(() => { S.ask = true; paintLayer(); }, 900);
-  });
+  V.tabPressed = () => { if (asked) return; asked = true; setTimeout(() => { S.ask = true; paintLayer(); }, 900); };
+  document.addEventListener('click', (ev) => { if (ev.target.closest('[data-key="tab"],[data-tab],[data-side]')) V.tabPressed(); });
 
   /* ───────────────────────── splash */
   const splash = $('#splash');
